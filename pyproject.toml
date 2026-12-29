@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voice-tts-studio"
+version = "0.1.0"
+description = "Reusable multi-speaker custom TTS fine-tuning & text-to-speech studio powered by GPT-SoVITS v2/v2Pro and Google Colab Pro"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "fastapi>=0.111.0,<1.0.0",
+    "uvicorn[standard]>=0.29.0,<1.0.0",
+    "pydantic>=2.6.0,<3.0.0",
+    "httpx>=0.27.0,<1.0.0",
+    "python-multipart>=0.0.9,<1.0.0",
+    "imageio-ffmpeg>=0.5.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["core*", "web*", "worker*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

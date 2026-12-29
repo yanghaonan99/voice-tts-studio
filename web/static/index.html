@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice TTS Studio · 多声源文字配音工坊</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">GPT-SoVITS v2Pro</span>
+      <h1>多声源文字配音工坊</h1>
+    </div>
+    <div class="worker-bar">
+      <div id="workerStatusPill" class="status-pill status-warn">检测算力中...</div>
+      <button id="toggleWorkerPanelBtn" class="btn btn-ghost">Colab 算力设置</button>
+    </div>
+  </header>
+
+  <section id="workerPanel" class="worker-panel hidden">
+    <div class="worker-panel-grid">
+      <label>
+        <span>算力模式</span>
+        <select id="workerModeSelect">
+          <option value="mock">Mock 本地联调（无需 GPU，输出占位提示音）</option>
+          <option value="remote">Remote Colab Pro GPT-SoVITS GPU</option>
+        </select>
+      </label>
+      <label>
+        <span>Colab TTS Worker 临时 HTTPS 地址</span>
+        <input id="workerUrlInput" type="url" placeholder="https://xxxx.trycloudflare.com" />
+      </label>
+      <label>
+        <span>Worker Token（留空保持已有 Token）</span>
+        <input id="workerTokenInput" type="password" placeholder="粘贴 03_colab_tts_worker.ipynb 输出的 Token" />
+      </label>
+      <div>
+        <button id="saveWorkerBtn" class="btn btn-primary">保存并刷新声源</button>
+      </div>
+    </div>
+    <p id="workerDetailText" class="hint-text"></p>
+  </section>
+
+  <main class="workspace">
+    <!-- 左栏：声源库 & 发音词典 -->
+    <aside class="panel">
+      <div class="panel-header">
+        <h2>1. 选择声源与情绪</h2>
+        <button id="refreshSpeakersBtn" class="btn btn-ghost btn-xs">刷新声源</button>
+      </div>
+
+      <label class="field">
+        <span>角色声源（自动读取 Google Drive）</span>
+        <select id="speakerSelect"></select>
+      </label>
+      <div id="speakerBadgeRow" class="badge-row"></div>
+
+      <label class="field">
+        <span>情绪参考音（决定语气与语速基调）</span>
+        <select id="refSelect"></select>
+      </label>
+      <div id="refPromptPreview" class="ref-prompt-box">参考音台词：—</div>
+
+      <hr class="sep" />
+
+      <div class="panel-header">
+        <h2>发音规范化词典</h2>
+        <span class="sub-tag">专有名词纠音</span>
+      </div>
+      <p class="hint-text">每行一条 <code>原词 = 推荐读法</code>，自动解决多音字和游戏缩写卡壳。</p>
+      <textarea id="pronDictText" rows="8" placeholder="薄暮区 = 博暮区"></textarea>
+      <button id="saveDictBtn" class="btn btn-ghost btn-full" style="margin-top:8px;">💾 保存发音词典</button>
+      <div id="dictStatus" class="status-line"></div>
+    </aside>
+
+    <!-- 中栏：台词输入、实时读音切句预览、参数与生成 -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>2. 输入台词或视频旁白</h2>
+        <div class="preset-group">
+          <button class="chip" data-text="我在整你还想要提示？">整人嘲讽</button>
+          <button class="chip" data-text="先转一圈看看四周的招牌、建筑轮廓和顶部罗盘方向吧，薄暮区可不好找哦～">图寻提示</button>
+          <button class="chip" data-text="欢迎来到海特洛市360°真全景街景图寻！今天也跟着曳尔沐小助手一起看看你的探索度吧！">视频旁白</button>
+        </div>
+      </div>
+
+      <textarea id="ttsInput" rows="7" placeholder="在这里输入任何想让角色念的台词或大段视频旁白（支持中英日混合，超长文本会自动按标点分段合成并自然拼接）..."></textarea>
+
+      <div class="preview-card">
+        <div class="preview-head">
+          <span>实际送给 TTS 的读音文本 & 自动切句预览</span>
+          <span id="sentenceCountTag" class="sub-tag">0 句</span>
+        </div>
+        <div id="normalizedPreview" class="normalized-preview">输入文字后自动预览读音替换与分段效果…</div>
+      </div>
+
+      <div class="params-grid">
+        <label>
+          <span>语种模式</span>
+          <select id="langSelect">
+            <option value="zh">中英混合（zh，推荐）</option>
+            <option value="all_zh">纯中文（all_zh）</option>
+            <option value="ja">日语（ja）</option>
+            <option value="en">英语（en）</option>
+            <option value="auto">自动识别（auto）</option>
+          </select>
+        </label>
+        <label>
+          <span>输出格式</span>
+          <select id="formatSelect">
+            <option value="wav">WAV（无损，适合视频剪辑）</option>
+            <option value="mp3">MP3（128k 通用轻量）</option>
+            <option value="opus">Opus（48k 极轻，最适合网页语音包）</option>
+          </select>
+        </label>
+        <label>
+          <span>语速倍率: <strong id="speedVal">1.00x</strong></span>
+          <input id="speedSlider" type="range" min="0.7" max="1.4" step="0.05" value="1.0" />
+        </label>
+        <label>
+          <span>句间停顿: <strong id="pauseVal">280 ms</strong></span>
+          <input id="pauseSlider" type="range" min="0" max="1000" step="40" value="280" />
+        </label>
+        <label>
+          <span>采样温度 (Temperature): <strong id="tempVal">1.00</strong></span>
+          <input id="tempSlider" type="range" min="0.4" max="1.3" step="0.05" value="1.0" />
+        </label>
+        <label>
+          <span>Top-K: <strong id="topkVal">10</strong></span>
+          <input id="topkSlider" type="range" min="1" max="25" step="1" value="10" />
+        </label>
+        <label class="checkbox-row">
+          <input id="loudnormCheck" type="checkbox" checked />
+          <span>自动响度统一（-16 LUFS，告别忽大忽小）</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="useDictCheck" type="checkbox" checked />
+          <span>启用左侧发音规范化词典</span>
+        </label>
+      </div>
+
+      <button id="generateBtn" class="btn btn-primary btn-lg btn-full">✨ 生成专属角色语音</button>
+      <div id="genStatus" class="status-line"></div>
+    </section>
+
+    <!-- 右栏：试听与历史配音库 -->
+    <aside class="panel">
+      <div class="panel-header">
+        <h2>3. 试听与导出</h2>
+        <span class="sub-tag">历史留档</span>
+      </div>
+
+      <div id="latestBox" class="latest-box hidden">
+        <div id="latestMeta" class="card-meta" style="margin-bottom:6px;"></div>
+        <audio id="latestAudio" controls></audio>
+        <a id="downloadAudioLink" class="btn btn-primary btn-full" style="margin-top:8px;" download>⬇ 下载当前音频</a>
+      </div>
+
+      <div id="historyList" class="history-list">
+        <div class="empty-tip">生成后的语音会保存在这里，随时回放或下载。</div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

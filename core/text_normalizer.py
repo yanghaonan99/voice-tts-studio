@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Dict, List
+
+
+DEFAULT_PRONUNCIATION_DICT: Dict[str, str] = {
+    "薄暮区": "博暮区",
+    "薄暮": "博暮",
+    "360°": "三百六十度",
+    "4K": "四K",
+    "E.T.D": "E T D",
+    "NTE": "异环",
+    "AI": "A I",
+    "Q版": "Q 版",
+    "PK": "P K",
+    "UID": "U I D",
+    "0/2": "零杠二",
+    "1/2": "一杠二",
+    "2/2": "二杠二",
+}
+
+_STRONG_SPLIT_RE = re.compile(r"([。！？!?…]+)")
+_WEAK_SPLIT_RE = re.compile(r"([，,、；;：:])")
+_MULTI_SPACE_RE = re.compile(r"[ \t]+")
+
+
+def load_pronunciation_dict(dict_path: Path) -> Dict[str, str]:
+    if not dict_path.exists():
+        return dict(DEFAULT_PRONUNCIATION_DICT)
+    try:
+        raw = json.loads(dict_path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            return {
+                str(k).strip(): str(v).strip()
+                for k, v in raw.items()
+                if str(k).strip()
+            }
+    except Exception:
+        pass
+    return dict(DEFAULT_PRONUNCIATION_DICT)
+
+
+def save_pronunciation_dict(dict_path: Path, entries: Dict[str, str]) -> Dict[str, str]:
+    cleaned = {
+        str(k).strip(): str(v).strip()
+        for k, v in entries.items()
+        if str(k).strip()
+    }
+    dict_path.parent.mkdir(parents=True, exist_ok=True)
+    dict_path.write_text(
+        json.dumps(cleaned, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return cleaned
+
+
+def normalize_text(text: str, pron_dict: Dict[str, str]) -> str:
+    """Clean whitespace/markup and apply longest-first pronunciation dictionary replacements."""
+    cleaned = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    # Strip markdown bold/code wrappers if user pasted from docs
+    cleaned = re.sub(r"[`*_]{1,3}", "", cleaned)
+    # Collapse excess spaces per line
+    lines = [_MULTI_SPACE_RE.sub(" ", ln).strip() for ln in cleaned.split("\n")]
+    cleaned = "\n".join(ln for ln in lines if ln)
+
+    if pron_dict:
+        # Longest keys first so e.g. '薄暮区' is applied before '薄暮'
+        for src in sorted(pron_dict.keys(), key=len, reverse=True):
+            dst = pron_dict[src]
+            if src and src in cleaned:
+                cleaned = cleaned.replace(src, dst)
+    return cleaned
+
+
+def _split_long_clause(clause: str, max_chars: int) -> List[str]:
+    if len(clause) <= max_chars:
+        return [clause]
+
+    tokens = _WEAK_SPLIT_RE.split(clause)
+    pieces: List[str] = []
+    i = 0
+    while i < len(tokens):
+        part = tokens[i]
+        punct = tokens[i + 1] if (i + 1) < len(tokens) else ""
+        combined = (part + punct).strip()
+        if combined:
+            pieces.append(combined)
+        i += 2
+
+    chunks: List[str] = []
+    buf = ""
+    for piece in pieces:
+        if len(piece) > max_chars:
+            if buf:
+                chunks.append(buf)
+                buf = ""
+            # Hard slice very long punctuation-free string safely
+            for start in range(0, len(piece), max_chars):
+                chunks.append(piece[start : start + max_chars])
+            continue
+        if buf and len(buf) + len(piece) > max_chars:
+            chunks.append(buf)
+            buf = piece
+        else:
+            buf += piece
+    if buf:
+        chunks.append(buf)
+    return chunks
+
+
+def split_sentences(text: str, max_chars: int = 85) -> List[str]:
+    """Split narration text into TTS-friendly sentences without losing punctuation."""
+    if not text.strip():
+        return []
+
+    sentences: List[str] = []
+    for paragraph in text.splitlines():
+        paragraph = paragraph.strip()
+        if not paragraph:
+            continue
+        tokens = _STRONG_SPLIT_RE.split(paragraph)
+        i = 0
+        while i < len(tokens):
+            body = tokens[i].strip()
+            punct = tokens[i + 1].strip() if (i + 1) < len(tokens) else ""
+            unit = (body + punct).strip()
+            if unit:
+                for sub in _split_long_clause(unit, max_chars=max_chars):
+                    if sub.strip():
+                        sentences.append(sub.strip())
+            i += 2
+    return sentences

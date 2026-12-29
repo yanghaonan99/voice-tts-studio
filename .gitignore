@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Secrets & local runtime config
+.env
+data/runtime_config.json
+
+# Generated audio, datasets & weights
+data/outputs/*
+data/exports/*
+data/tmp/*
+!data/outputs/.gitkeep
+!data/exports/.gitkeep
+
+*.wav
+*.mp3
+*.opus
+*.ogg
+*.flac
+*.mp4
+*.pth
+*.ckpt
+*.safetensors
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
