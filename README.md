@@ -37,10 +37,10 @@ git remote add origin https://github.com/yanghaonan99/voice-tts-studio.git
 git push -u origin main
 ```
 
-推送完后，直接按顺序在 **Google Colab Pro（L4 / T4 GPU）** 打开 3 份 Notebook：
-1. **清洗素材 & 提纯曳尔沐干声**：`notebooks/01_prepare_dataset.ipynb`（已预设 `BV1Euxf6aE4S/?p=4`）
-2. **微调专属权重 & 盲听挑最优版**：`notebooks/02_train_gpt_sovits.ipynb`
-3. **启动云端文字配音算力**：`notebooks/03_colab_tts_worker.ipynb` → 复制 `WORKER_URL` 与 `WORKER_TOKEN` 粘贴到本地网页右上角「Colab 算力设置」即可！
+推送完后，直接按顺序点击下方链接在 **Google Colab Pro（L4 / T4 GPU）** 打开 3 份 Notebook：
+1. 🧹 [01 · 清洗素材 & 声纹提纯曳尔沐干声 (`01_prepare_dataset.ipynb`)](https://colab.research.google.com/github/yanghaonan99/voice-tts-studio/blob/main/notebooks/01_prepare_dataset.ipynb)（已预设 `BV1Euxf6aE4S/?p=4`）
+2. 🔥 [02 · 微调专属权重 & 盲听挑最优版 (`02_train_gpt_sovits.ipynb`)](https://colab.research.google.com/github/yanghaonan99/voice-tts-studio/blob/main/notebooks/02_train_gpt_sovits.ipynb)
+3. 🚀 [03 · 启动云端文字配音算力 (`03_colab_tts_worker.ipynb`)](https://colab.research.google.com/github/yanghaonan99/voice-tts-studio/blob/main/notebooks/03_colab_tts_worker.ipynb) → 复制 `WORKER_URL` 与 `WORKER_TOKEN` 粘贴到本地网页右上角「Colab 算力设置」即可！
 
 ### 第 3 步：一键批量导出 `nte-tuxun` 曳尔沐语音包
 
