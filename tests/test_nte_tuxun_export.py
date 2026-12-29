@@ -28,7 +28,7 @@ def test_extract_nte_tuxun_lines_and_batch_resume(tmp_path: Path) -> None:
     # Dry run creates manifest without audio files
     manifest_path = run_batch_synthesis(
         items=sample_items,
-        speaker_id="yermu",
+        speaker_id="elyms",
         out_dir=out_dir,
         output_format="opus",
         dry_run=True,
@@ -41,7 +41,7 @@ def test_extract_nte_tuxun_lines_and_batch_resume(tmp_path: Path) -> None:
     # Real synthesis in Mock mode
     run_batch_synthesis(
         items=sample_items,
-        speaker_id="yermu",
+        speaker_id="elyms",
         out_dir=out_dir,
         output_format="opus",
         dry_run=False,
@@ -55,7 +55,7 @@ def test_extract_nte_tuxun_lines_and_batch_resume(tmp_path: Path) -> None:
     # Resume skips existing files without regenerating
     run_batch_synthesis(
         items=sample_items,
-        speaker_id="yermu",
+        speaker_id="elyms",
         out_dir=out_dir,
         output_format="opus",
         dry_run=False,

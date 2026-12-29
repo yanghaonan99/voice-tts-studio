@@ -26,11 +26,11 @@ class _StubBridge:
 
 
 def _setup_fake_speaker(root: Path) -> None:
-    sp = root / "yermu"
+    sp = root / "elyms"
     (sp / "weights").mkdir(parents=True)
     (sp / "refs").mkdir(parents=True)
-    (sp / "weights" / "yermu-e12.ckpt").write_bytes(b"fake_gpt")
-    (sp / "weights" / "yermu_e8.pth").write_bytes(b"fake_sovits")
+    (sp / "weights" / "elyms-e12.ckpt").write_bytes(b"fake_gpt")
+    (sp / "weights" / "elyms_e8.pth").write_bytes(b"fake_sovits")
     (sp / "refs" / "normal.wav").write_bytes(b"RIFF_REF_NORMAL")
     (sp / "refs" / "troll.wav").write_bytes(b"RIFF_REF_TROLL")
     (sp / "refs" / "refs.json").write_text(
@@ -56,7 +56,7 @@ def _setup_fake_speaker(root: Path) -> None:
         encoding="utf-8",
     )
     (sp / "profile.json").write_text(
-        json.dumps({"speaker_id": "yermu", "display_name": "曳尔沐", "default_ref_id": "normal"}, ensure_ascii=False),
+        json.dumps({"speaker_id": "elyms", "display_name": "曳尔沐", "default_ref_id": "normal"}, ensure_ascii=False),
         encoding="utf-8",
     )
 
@@ -91,7 +91,7 @@ def test_speaker_registry_and_worker_async_tts(tmp_path: Path) -> None:
     submit = client.post(
         "/api/v1/jobs/tts",
         headers=headers,
-        json={"speaker_id": "yermu", "ref_id": "troll", "text": "我在整你还想要提示？"},
+        json={"speaker_id": "elyms", "ref_id": "troll", "text": "我在整你还想要提示？"},
     )
     assert submit.status_code == 202
     job_id = submit.json()["job_id"]
@@ -104,7 +104,7 @@ def test_speaker_registry_and_worker_async_tts(tmp_path: Path) -> None:
             break
         time.sleep(0.05)
     assert status is not None and status["status"] == "completed"
-    assert bridge.last_speaker == "yermu" and bridge.last_ref == "troll"
+    assert bridge.last_speaker == "elyms" and bridge.last_ref == "troll"
 
     audio = client.get(f"/api/v1/jobs/{job_id}/result?consume=true", headers=headers)
     assert audio.status_code == 200 and len(audio.content) > 100

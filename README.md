@@ -6,7 +6,7 @@
 
 ## 核心特性
 
-- **多声源长期复用**：所有角色按 `<speaker_id>`（首个示例：`yermu` 曳尔沐）独立存在 Google Drive，以后想练任何新角色只需改一个 ID，全部流程直接复用。
+- **多声源长期复用**：所有角色按 `<speaker_id>`（首个示例：`elyms` 曳尔沐）独立存在 Google Drive，以后想练任何新角色只需改一个 ID，全部流程直接复用。
 - **声纹相似度提纯**：`01_prepare_dataset.ipynb` 内置 Demucs 去 BGM + Whisper 自动切句 + **Resemblyzer 声纹余弦相似度过滤**，从混杂男声/其他女声/音效的视频中一键提纯目标角色干声。
 - **防过拟合微调 + 盲听选优**：`02_train_gpt_sovits.ipynb` 默认小数据集保守超参，3GB 预训练底模持久化缓存到 Google Drive 软链接秒挂，并自动提供多轮次权重 + 零样本同句盲听对比。
 - **本地文字配音工作室**：内置**二游专有名词发音词典**（如 `薄暮区 → 博暮区`、`360° → 三百六十度`）、长旁白智能按标点分段、FFmpeg 统一响度（`-16 LUFS`）与 WAV / MP3 / Opus 导出。
@@ -49,7 +49,7 @@ git push -u origin main
 python scripts/export_nte_tuxun_pack.py --dry-run
 
 # 连上 Colab Pro 后正式批量合成超轻 Opus 语音包（支持断线断点续传）
-python scripts/export_nte_tuxun_pack.py --speaker yermu --format opus
+python scripts/export_nte_tuxun_pack.py --speaker elyms --format opus
 ```
 
 ---

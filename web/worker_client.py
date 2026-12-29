@@ -17,7 +17,7 @@ class TTSWorkerClientError(RuntimeError):
 
 MOCK_SPEAKERS: List[SpeakerInfo] = [
     SpeakerInfo(
-        speaker_id="yermu",
+        speaker_id="elyms",
         display_name="曳尔沐（Mock 演示声源）",
         has_gpt_weights=True,
         has_sovits_weights=True,

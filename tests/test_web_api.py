@@ -36,7 +36,7 @@ def test_web_studio_pronunciation_preview_and_tts_generation(tmp_path: Path) -> 
     gen = client.post(
         "/api/tts/generate",
         json={
-            "speaker_id": "yermu",
+            "speaker_id": "elyms",
             "ref_id": "troll",
             "text": "我在整你还想要提示？海特洛市薄暮区可不好找哦！",
             "output_format": "opus",

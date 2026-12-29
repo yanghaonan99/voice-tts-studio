@@ -4,7 +4,7 @@
 > 位置：`D:\hn的代码仓库\voice-tts-studio`
 
 ## 1. 设计目标与复用原则
-- **多声源长期复用**：所有角色声源按 `<speaker_id>`（首个示例：`yermu` 曳尔沐）独立存放在 Google Drive `MyDrive/voice_tts_studio/speakers/<speaker_id>/` 下，新增任何角色只需修改 `SPEAKER_ID`，无需改代码。
+- **多声源长期复用**：所有角色声源按 `<speaker_id>`（首个示例：`elyms` 曳尔沐）独立存放在 Google Drive `MyDrive/voice_tts_studio/speakers/<speaker_id>/` 下，新增任何角色只需修改 `SPEAKER_ID`，无需改代码。
 - **核心引擎**：`RVC-Boss/GPT-SoVITS`（v2 / v2Pro），支持 3～15 分钟干净干声快速微调，支持中/英/日混合及多情绪参考音热切换。
 - **本地开发 + Colab Pro 算力解耦**：本地运行轻量文字配音工作室与批量导出脚本（无需本地装 PyTorch/CUDA）；Colab Pro 负责数据清洗、微调炼丹和异步推理。
 
@@ -22,7 +22,7 @@
 ├── pretrained_models/             # GPT-SoVITS 预训练底模持久化缓存（软链接复用）
 ├── hf_cache/                      # HuggingFace / Whisper / SpeechBrain 缓存
 └── speakers/
-    └── <speaker_id>/              # 例如 yermu
+    └── <speaker_id>/              # 例如 elyms
         ├── profile.json           # 角色显示名、默认权重、默认参考音配置
         ├── raw/                   # 原始拉取音频与 Demucs 分离产物
         ├── dataset/               # 清洗后的 3-10s wav 切片 + list.txt

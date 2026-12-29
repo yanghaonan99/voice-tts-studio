@@ -73,11 +73,11 @@ def main() -> None:
         default=str(DEFAULT_SPOTS_JSON),
         help="nte-tuxun 的 spots.json 路径",
     )
-    parser.add_argument("--speaker", default="yermu", help="声源 ID（默认 yermu）")
+    parser.add_argument("--speaker", default="elyms", help="声源 ID（默认 elyms）")
     parser.add_argument(
         "--out-dir",
-        default=str(ROOT / "data" / "exports" / "nte_tuxun_yermu"),
-        help="语音包导出目录（可直接复制到 nte-tuxun/assets/audio/yermu/）",
+        default=str(ROOT / "data" / "exports" / "nte_tuxun_elyms"),
+        help="语音包导出目录（可直接复制到 nte-tuxun/assets/audio/elyms/）",
     )
     parser.add_argument("--format", default="opus", choices=["opus", "mp3", "wav"])
     parser.add_argument("--dry-run", action="store_true", help="只导出台词清单预览，不调用 TTS")

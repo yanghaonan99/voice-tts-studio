@@ -137,7 +137,7 @@ def run_batch_synthesis(
 def main() -> None:
     parser = argparse.ArgumentParser(description="通用批量文字配音脚本（支持 JSON / CSV + 断点续传）")
     parser.add_argument("--input", required=True, help="输入台词 JSON 或 CSV 文件路径")
-    parser.add_argument("--speaker", required=True, help="声源 ID（如 yermu）")
+    parser.add_argument("--speaker", required=True, help="声源 ID（如 elyms）")
     parser.add_argument("--out-dir", required=True, help="音频输出目录")
     parser.add_argument("--format", default="opus", choices=["wav", "mp3", "opus"])
     parser.add_argument("--speed", type=float, default=1.0)
