@@ -46,6 +46,7 @@ class SpeakerRegistry:
 
     def _load_refs(self, refs_dir: Path) -> List[EmotionRef]:
         refs: List[EmotionRef] = []
+        seen_files = set()
         manifest = refs_dir / "refs.json"
         if manifest.exists():
             try:
@@ -55,14 +56,15 @@ class SpeakerRegistry:
                         ref = EmotionRef(**item)
                         if (refs_dir / ref.audio_filename).exists():
                             refs.append(ref)
-                    if refs:
-                        return refs
+                            seen_files.add(ref.audio_filename)
             except Exception:
                 pass
 
-        # Fallback: auto-discover *.wav paired with *.txt inside refs/
+        # Auto-discover any extra *.wav paired with *.txt dropped directly into refs/
         if refs_dir.exists():
             for wav in sorted(refs_dir.glob("*.wav")):
+                if wav.name in seen_files:
+                    continue
                 txt_path = wav.with_suffix(".txt")
                 prompt_text = (
                     txt_path.read_text(encoding="utf-8").strip()
@@ -78,6 +80,7 @@ class SpeakerRegistry:
                         prompt_lang="zh",
                     )
                 )
+                seen_files.add(wav.name)
         return refs
 
     def list_speakers(self) -> List[SpeakerInfo]:
