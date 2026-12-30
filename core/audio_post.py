@@ -94,10 +94,27 @@ def concat_wavs_with_silence(
         std_clips: List[Path] = []
         for idx, src in enumerate(wav_paths):
             dst = tmp_dir / f"seg_{idx:04d}.wav"
+            seg_dur = 0.0
+            try:
+                seg_dur = probe_duration_sec(src, ffmpeg_bin=ffmpeg_bin)
+            except AudioPostError:
+                seg_dur = 0.0
+
+            # Remove DC offset (<35Hz) and apply gentle edge fades to eliminate splice clicks/glitches
+            af_parts = ["highpass=f=35"]
+            if seg_dur >= 0.08:
+                fade_in = min(0.015, seg_dur * 0.15)
+                fade_out = min(0.025, seg_dur * 0.2)
+                fade_out_st = max(0.0, seg_dur - fade_out)
+                af_parts.append(f"afade=t=in:st=0:d={fade_in:.3f}")
+                af_parts.append(f"afade=t=out:st={fade_out_st:.3f}:d={fade_out:.3f}")
+
             _run_ffmpeg(
                 [
                     "-i",
                     str(src),
+                    "-af",
+                    ",".join(af_parts),
                     "-acodec",
                     "pcm_s16le",
                     "-ar",
