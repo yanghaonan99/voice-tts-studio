@@ -64,9 +64,10 @@ class TTSWorkerClient:
         self._prefer_trust_env: Optional[bool] = None
 
     def _headers(self) -> dict:
+        headers = {"X-Pinggy-No-Screen": "1"}
         if self.settings.worker_token:
-            return {"Authorization": f"Bearer {self.settings.worker_token}"}
-        return {}
+            headers["Authorization"] = f"Bearer {self.settings.worker_token}"
+        return headers
 
     def _ordered_trust_env(self) -> List[bool]:
         if self._prefer_trust_env is not None:
