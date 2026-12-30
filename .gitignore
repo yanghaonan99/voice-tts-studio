@@ -15,6 +15,7 @@ data/runtime_config.json
 
 # Generated audio, datasets & weights
 data/raw/*
+data/emotion_*/*
 data/outputs/*
 data/exports/*
 data/tmp/*
