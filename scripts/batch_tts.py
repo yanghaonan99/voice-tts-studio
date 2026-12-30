@@ -67,7 +67,7 @@ def run_batch_synthesis(
         raw_text = str(item["text"]).strip()
         ref_id = str(item.get("ref_id") or "").strip() or None
         norm_text = normalize_text(raw_text, pron_dict)
-        sentences = split_sentences(norm_text, max_chars=85)
+        sentences = split_sentences(norm_text, max_chars=48)
         filename = f"{item_id}.{output_format}"
         target_path = out_dir / filename
 

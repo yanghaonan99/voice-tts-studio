@@ -27,7 +27,7 @@ class TTSRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     text_lang: Literal["zh", "ja", "en", "all_zh", "auto"] = "zh"
     speed_factor: float = Field(default=1.0, ge=0.6, le=1.6)
-    top_k: int = Field(default=10, ge=1, le=30)
+    top_k: int = Field(default=15, ge=1, le=30)
     top_p: float = Field(default=1.0, ge=0.1, le=1.0)
     temperature: float = Field(default=1.0, ge=0.1, le=1.5)
     sentence_pause_ms: int = Field(default=280, ge=0, le=1500)
@@ -81,7 +81,7 @@ class PronunciationDictUpdate(BaseModel):
 class TextPreviewRequest(BaseModel):
     text: str = Field(default="", max_length=4000)
     apply_pronunciation_dict: bool = True
-    max_chars_per_sentence: int = Field(default=85, ge=20, le=200)
+    max_chars_per_sentence: int = Field(default=48, ge=20, le=200)
 
 
 class TextPreviewResponse(BaseModel):

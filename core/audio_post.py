@@ -156,12 +156,21 @@ def finalize_audio(
     target_lufs: float = -16.0,
     ffmpeg_bin: Optional[str] = None,
 ) -> Path:
-    """Normalize loudness (LUFS) and encode to wav / mp3 / opus."""
+    """Normalize loudness (LUFS) with tail padding and encode to wav / mp3 / opus."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     args = ["-i", str(input_wav)]
 
-    if normalize_loudness:
-        args += ["-af", f"loudnorm=I={target_lufs:.1f}:TP=-1.5:LRA=11"]
+    dur = 0.0
+    try:
+        dur = probe_duration_sec(input_wav, ffmpeg_bin=ffmpeg_bin)
+    except AudioPostError:
+        dur = 0.0
+
+    # Pad 120ms gentle silence tail so codec / loudnorm never clips the last syllable
+    filters = ["apad=pad_dur=0.12"]
+    if normalize_loudness and dur >= 2.0:
+        filters.append(f"loudnorm=I={target_lufs:.1f}:TP=-1.5:LRA=11")
+    args += ["-af", ",".join(filters)]
 
     fmt = output_format.lower()
     if fmt == "wav":

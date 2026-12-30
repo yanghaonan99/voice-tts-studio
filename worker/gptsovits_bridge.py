@@ -64,7 +64,7 @@ class GPTSoVITSBridge:
         output_wav: Path,
         text_lang: str = "zh",
         speed_factor: float = 1.0,
-        top_k: int = 10,
+        top_k: int = 15,
         top_p: float = 1.0,
         temperature: float = 1.0,
     ) -> Path:
@@ -79,9 +79,13 @@ class GPTSoVITSBridge:
             "top_k": top_k,
             "top_p": top_p,
             "temperature": temperature,
-            "text_split_method": "cut5",
+            "text_split_method": "cut0",
             "batch_size": 1,
             "speed_factor": speed_factor,
+            "fragment_interval": 0.3,
+            "seed": -1,
+            "parallel_infer": False,
+            "repetition_penalty": 1.35,
             "media_type": "wav",
             "streaming_mode": False,
         }

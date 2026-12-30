@@ -25,6 +25,23 @@ DEFAULT_PRONUNCIATION_DICT: Dict[str, str] = {
 _STRONG_SPLIT_RE = re.compile(r"([。！？!?…]+)")
 _WEAK_SPLIT_RE = re.compile(r"([，,、；;：:])")
 _MULTI_SPACE_RE = re.compile(r"[ \t]+")
+_TERMINAL_PUNCT = set("。！？!?…～~，,；;")
+_SPOKEN_UNIT_RE = re.compile(r"[\u4e00-\u9fff]|[A-Za-z0-9]+")
+
+
+def ensure_terminal_punctuation(sentence: str) -> str:
+    """Ensure every sentence ends with punctuation so GPT-SoVITS does not emit early EOS."""
+    s = sentence.strip()
+    if not s:
+        return s
+    if s[-1] not in _TERMINAL_PUNCT:
+        return s + "。"
+    return s
+
+
+def count_spoken_units(text: str) -> int:
+    """Count Chinese characters and alphanumeric words for truncation detection."""
+    return len(_SPOKEN_UNIT_RE.findall(text))
 
 
 def load_pronunciation_dict(dict_path: Path) -> Dict[str, str]:
@@ -111,7 +128,7 @@ def _split_long_clause(clause: str, max_chars: int) -> List[str]:
     return chunks
 
 
-def split_sentences(text: str, max_chars: int = 85) -> List[str]:
+def split_sentences(text: str, max_chars: int = 48) -> List[str]:
     """Split narration text into TTS-friendly sentences without losing punctuation."""
     if not text.strip():
         return []
@@ -129,7 +146,8 @@ def split_sentences(text: str, max_chars: int = 85) -> List[str]:
             unit = (body + punct).strip()
             if unit:
                 for sub in _split_long_clause(unit, max_chars=max_chars):
-                    if sub.strip():
-                        sentences.append(sub.strip())
+                    cleaned_sub = ensure_terminal_punctuation(sub)
+                    if cleaned_sub:
+                        sentences.append(cleaned_sub)
             i += 2
     return sentences

@@ -27,6 +27,7 @@ from core.schemas import (
     WorkerHealth,
 )
 from core.text_normalizer import (
+    count_spoken_units,
     load_pronunciation_dict,
     normalize_text,
     save_pronunciation_dict,
@@ -113,7 +114,7 @@ def create_web_app(
     def generate_tts(body: TTSRequest) -> TTSRecord:
         pron = load_pronunciation_dict(cfg.pronunciation_dict_path) if body.apply_pronunciation_dict else {}
         norm_text = normalize_text(body.text, pron)
-        sentences = split_sentences(norm_text, max_chars=85)
+        sentences = split_sentences(norm_text, max_chars=48)
         if not sentences:
             raise HTTPException(status_code=400, detail="输入文本为空，请输入需要合成的台词或旁白。")
 
@@ -132,17 +133,38 @@ def create_web_app(
             seg_wavs: List[Path] = []
             for idx, sent in enumerate(sentences):
                 seg_path = tmp_dir / f"seg_{idx:04d}.wav"
-                client.synthesize_sentence(
-                    speaker_id=body.speaker_id,
-                    ref_id=body.ref_id,
-                    text=sent,
-                    output_wav=seg_path,
-                    text_lang=body.text_lang,
-                    speed_factor=body.speed_factor,
-                    top_k=body.top_k,
-                    top_p=body.top_p,
-                    temperature=body.temperature,
+                units = count_spoken_units(sent)
+                min_expected_sec = (
+                    max(0.55, (units * 0.115) / max(body.speed_factor, 0.6))
+                    if (cfg.worker_mode == "remote" and units >= 5)
+                    else 0.0
                 )
+                max_attempts = 3 if min_expected_sec > 0 else 1
+                best_wav: Optional[Path] = None
+                best_dur = -1.0
+
+                for attempt in range(max_attempts):
+                    cand_path = tmp_dir / f"seg_{idx:04d}_try{attempt}.wav"
+                    client.synthesize_sentence(
+                        speaker_id=body.speaker_id,
+                        ref_id=body.ref_id,
+                        text=sent,
+                        output_wav=cand_path,
+                        text_lang=body.text_lang,
+                        speed_factor=body.speed_factor,
+                        top_k=body.top_k,
+                        top_p=body.top_p,
+                        temperature=body.temperature,
+                    )
+                    cand_dur = probe_duration_sec(cand_path, ffmpeg_bin=cfg.ffmpeg_bin)
+                    if cand_dur > best_dur:
+                        best_dur = cand_dur
+                        best_wav = cand_path
+                    if cand_dur >= min_expected_sec:
+                        break
+
+                assert best_wav is not None
+                shutil.copy2(best_wav, seg_path)
                 seg_wavs.append(seg_path)
 
             merged_wav = tmp_dir / "merged.wav"
