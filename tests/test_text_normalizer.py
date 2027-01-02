@@ -4,6 +4,7 @@ from pathlib import Path
 
 from core.text_normalizer import (
     DEFAULT_PRONUNCIATION_DICT,
+    count_spoken_units,
     load_pronunciation_dict,
     normalize_text,
     save_pronunciation_dict,
@@ -34,3 +35,10 @@ def test_split_sentences_handles_long_narration() -> None:
     assert len(sents) >= 4
     assert all(len(s) <= 45 for s in sents)
     assert sents[-1] == "第二段短句。"
+
+
+def test_japanese_spoken_units_and_splitting() -> None:
+    jp_text = "おはようございます！今日はヘテロシティを一緒に探検しましょうね"
+    assert count_spoken_units(jp_text) >= 25
+    sents = split_sentences(jp_text, max_chars=48)
+    assert sents == ["おはようございます！", "今日はヘテロシティを一緒に探検しましょうね。"]

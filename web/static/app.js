@@ -95,6 +95,14 @@ function onSpeakerChanged() {
   }
   if (sp.default_ref_id) refSel.value = sp.default_ref_id;
   onRefChanged();
+  const activeRef = sp.refs.find((r) => r.ref_id === refSel.value) || sp.refs[0];
+  if (activeRef && activeRef.prompt_lang) {
+    const langSel = el("langSelect");
+    const targetLang = activeRef.prompt_lang;
+    if ([...langSel.options].some((o) => o.value === targetLang)) {
+      langSel.value = targetLang;
+    }
+  }
 }
 
 function onRefChanged() {

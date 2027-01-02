@@ -26,7 +26,7 @@ _STRONG_SPLIT_RE = re.compile(r"([。！？!?…]+)")
 _WEAK_SPLIT_RE = re.compile(r"([，,、；;：:])")
 _MULTI_SPACE_RE = re.compile(r"[ \t]+")
 _TERMINAL_PUNCT = set("。！？!?…～~，,；;")
-_SPOKEN_UNIT_RE = re.compile(r"[\u4e00-\u9fff]|[A-Za-z0-9]+")
+_SPOKEN_UNIT_RE = re.compile(r"[\u4e00-\u9fff\u3040-\u30ff]|[A-Za-z0-9]+")
 
 
 def ensure_terminal_punctuation(sentence: str) -> str:
@@ -40,7 +40,7 @@ def ensure_terminal_punctuation(sentence: str) -> str:
 
 
 def count_spoken_units(text: str) -> int:
-    """Count Chinese characters and alphanumeric words for truncation detection."""
+    """Count CJK/Kana characters and alphanumeric words for truncation detection."""
     return len(_SPOKEN_UNIT_RE.findall(text))
 
 

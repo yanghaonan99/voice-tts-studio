@@ -25,7 +25,7 @@ class TTSRequest(BaseModel):
     speaker_id: str = Field(min_length=1, max_length=64)
     ref_id: Optional[str] = None
     text: str = Field(min_length=1, max_length=4000)
-    text_lang: Literal["zh", "ja", "en", "all_zh", "auto"] = "zh"
+    text_lang: Literal["zh", "ja", "en", "all_zh", "all_ja", "auto"] = "zh"
     speed_factor: float = Field(default=1.0, ge=0.6, le=1.6)
     top_k: int = Field(default=15, ge=1, le=30)
     top_p: float = Field(default=1.0, ge=0.1, le=1.0)

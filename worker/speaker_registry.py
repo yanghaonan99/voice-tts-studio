@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import tempfile
 from dataclasses import dataclass
@@ -8,6 +9,14 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from core.schemas import EmotionRef, SpeakerInfo
+
+_KANA_RE = re.compile(r"[\u3040-\u30ff]")
+
+
+def _infer_prompt_lang(text: str, fallback: str = "zh") -> str:
+    if _KANA_RE.search(text or ""):
+        return "ja"
+    return fallback or "zh"
 
 
 @dataclass
@@ -61,6 +70,7 @@ class SpeakerRegistry:
                 pass
 
         # Auto-discover any extra *.wav paired with *.txt dropped directly into refs/
+        default_lang = refs[0].prompt_lang if refs else "zh"
         if refs_dir.exists():
             for wav in sorted(refs_dir.glob("*.wav")):
                 if wav.name in seen_files:
@@ -77,7 +87,7 @@ class SpeakerRegistry:
                         label=wav.stem,
                         audio_filename=wav.name,
                         prompt_text=prompt_text,
-                        prompt_lang="zh",
+                        prompt_lang=_infer_prompt_lang(prompt_text, fallback=default_lang),
                     )
                 )
                 seen_files.add(wav.name)
