@@ -68,14 +68,17 @@ function renderSpeakers() {
     opt.textContent = `${sp.display_name} (${sp.speaker_id})`;
     sel.appendChild(opt);
   }
-  sel.value = state.speakers.some((s) => s.speaker_id === prev) ? prev : state.speakers[0].speaker_id;
-  onSpeakerChanged();
+  const nextSpeaker = state.speakers.some((s) => s.speaker_id === prev) ? prev : state.speakers[0].speaker_id;
+  const changed = nextSpeaker !== prev;
+  sel.value = nextSpeaker;
+  onSpeakerChanged(changed);
 }
 
-function onSpeakerChanged() {
+function onSpeakerChanged(syncLang = true) {
   const sp = state.speakers.find((s) => s.speaker_id === el("speakerSelect").value);
   const badgeRow = el("speakerBadgeRow");
   const refSel = el("refSelect");
+  const prevRef = refSel.value;
   refSel.innerHTML = "";
   if (!sp) return;
 
@@ -93,13 +96,19 @@ function onSpeakerChanged() {
     opt.textContent = `${ref.label} (${ref.ref_id})`;
     refSel.appendChild(opt);
   }
-  if (sp.default_ref_id) refSel.value = sp.default_ref_id;
+  if (!syncLang && sp.refs.some((r) => r.ref_id === prevRef)) {
+    refSel.value = prevRef;
+  } else if (sp.default_ref_id) {
+    refSel.value = sp.default_ref_id;
+  }
   onRefChanged();
-  const activeRef = sp.refs.find((r) => r.ref_id === refSel.value) || sp.refs[0];
-  if (activeRef && activeRef.prompt_lang) {
+  if (syncLang) {
+    const activeRef = sp.refs.find((r) => r.ref_id === refSel.value) || sp.refs[0];
     const langSel = el("langSelect");
-    const targetLang = activeRef.prompt_lang;
-    if ([...langSel.options].some((o) => o.value === targetLang)) {
+    const targetLang = sp.speaker_id.endsWith("_cn")
+      ? "all_zh"
+      : (activeRef && activeRef.prompt_lang) || "";
+    if (targetLang && [...langSel.options].some((o) => o.value === targetLang)) {
       langSel.value = targetLang;
     }
   }
@@ -113,7 +122,7 @@ function onRefChanged() {
     : "参考音台词：—";
 }
 
-el("speakerSelect").addEventListener("change", onSpeakerChanged);
+el("speakerSelect").addEventListener("change", () => onSpeakerChanged(true));
 el("refSelect").addEventListener("change", onRefChanged);
 el("refreshSpeakersBtn").addEventListener("click", refreshWorkerConfig);
 el("toggleWorkerPanelBtn").addEventListener("click", () => el("workerPanel").classList.toggle("hidden"));
