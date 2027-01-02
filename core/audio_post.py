@@ -83,6 +83,7 @@ def concat_wavs_with_silence(
     pause_ms: int = 280,
     sample_rate: int = 32000,
     ffmpeg_bin: Optional[str] = None,
+    pauses_ms: Optional[List[int]] = None,
 ) -> Path:
     """Standardize and concatenate multiple sentence WAV clips with natural silence gaps."""
     if not wav_paths:
@@ -131,15 +132,26 @@ def concat_wavs_with_silence(
             shutil.copy2(std_clips[0], output_wav)
             return output_wav
 
-        silence_wav = _write_silence_wav(tmp_dir / "silence.wav", pause_ms, sample_rate) if pause_ms > 0 else None
+        gap_list = (
+            pauses_ms
+            if pauses_ms is not None and len(pauses_ms) == len(std_clips) - 1
+            else [pause_ms] * (len(std_clips) - 1)
+        )
+        silence_cache: dict[int, Path] = {}
         concat_list = tmp_dir / "list.txt"
         lines: List[str] = []
         for idx, clip in enumerate(std_clips):
             safe_clip = str(clip.resolve()).replace("'", "'\\''")
             lines.append(f"file '{safe_clip}'")
-            if silence_wav and idx < len(std_clips) - 1:
-                safe_sil = str(silence_wav.resolve()).replace("'", "'\\''")
-                lines.append(f"file '{safe_sil}'")
+            if idx < len(std_clips) - 1:
+                gap_ms = max(0, int(gap_list[idx]))
+                if gap_ms > 0:
+                    if gap_ms not in silence_cache:
+                        silence_cache[gap_ms] = _write_silence_wav(
+                            tmp_dir / f"silence_{gap_ms}ms.wav", gap_ms, sample_rate
+                        )
+                    safe_sil = str(silence_cache[gap_ms].resolve()).replace("'", "'\\''")
+                    lines.append(f"file '{safe_sil}'")
         concat_list.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
         _run_ffmpeg(

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from core.text_normalizer import (
     DEFAULT_PRONUNCIATION_DICT,
+    compute_segment_pauses,
     count_spoken_units,
     load_pronunciation_dict,
     normalize_text,
@@ -42,3 +43,11 @@ def test_japanese_spoken_units_and_splitting() -> None:
     assert count_spoken_units(jp_text) >= 25
     sents = split_sentences(jp_text, max_chars=48)
     assert sents == ["おはようございます！", "今日はヘテロシティを一緒に探検しましょうね。"]
+
+
+def test_comma_clause_splitting_and_differential_pauses() -> None:
+    text = "第一句。你好，欢迎来到海特洛市！哇，太棒了！"
+    sents = split_sentences(text, max_chars=48)
+    assert sents == ["第一句。", "你好，", "欢迎来到海特洛市！", "哇，太棒了！"]
+    pauses = compute_segment_pauses(sents, sentence_pause_ms=280)
+    assert pauses == [280, 118, 280]

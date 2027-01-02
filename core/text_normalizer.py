@@ -26,6 +26,7 @@ _STRONG_SPLIT_RE = re.compile(r"([。！？!?…]+)")
 _WEAK_SPLIT_RE = re.compile(r"([，,、；;：:])")
 _MULTI_SPACE_RE = re.compile(r"[ \t]+")
 _TERMINAL_PUNCT = set("。！？!?…～~，,；;")
+_CLAUSE_END_PUNCT = set("，,、；;：:")
 _SPOKEN_UNIT_RE = re.compile(r"[\u4e00-\u9fff\u3040-\u30ff]|[A-Za-z0-9]+")
 
 
@@ -92,10 +93,29 @@ def normalize_text(text: str, pron_dict: Dict[str, str]) -> str:
     return cleaned
 
 
-def _split_long_clause(clause: str, max_chars: int) -> List[str]:
-    if len(clause) <= max_chars:
-        return [clause]
+def compute_segment_pauses(sentences: List[str], sentence_pause_ms: int) -> List[int]:
+    """Compute per-gap pause durations: shorter natural breath after commas, full pause after periods."""
+    if len(sentences) <= 1:
+        return []
+    if sentence_pause_ms <= 0:
+        return [0] * (len(sentences) - 1)
+    clause_pause = max(60, min(140, int(round(sentence_pause_ms * 0.42))))
+    pauses: List[int] = []
+    for seg in sentences[:-1]:
+        s = seg.strip()
+        if s and s[-1] in _CLAUSE_END_PUNCT:
+            pauses.append(clause_pause)
+        else:
+            pauses.append(sentence_pause_ms)
+    return pauses
 
+
+def _split_long_clause(
+    clause: str,
+    max_chars: int,
+    split_clauses: bool = True,
+    min_clause_units: int = 2,
+) -> List[str]:
     tokens = _WEAK_SPLIT_RE.split(clause)
     pieces: List[str] = []
     i = 0
@@ -107,9 +127,42 @@ def _split_long_clause(clause: str, max_chars: int) -> List[str]:
             pieces.append(combined)
         i += 2
 
-    chunks: List[str] = []
-    buf = ""
+    if not pieces:
+        return []
+
+    # Merge tiny 1-unit fragments (e.g. "哇，" / "喂，") with neighbor so GPT-SoVITS never gets micro-clips
+    merged_pieces: List[str] = []
+    pending_prefix = ""
     for piece in pieces:
+        candidate = pending_prefix + piece
+        if count_spoken_units(candidate) < min_clause_units:
+            pending_prefix = candidate
+            continue
+        merged_pieces.append(candidate)
+        pending_prefix = ""
+    if pending_prefix:
+        if merged_pieces:
+            merged_pieces[-1] += pending_prefix
+        else:
+            merged_pieces.append(pending_prefix)
+
+    # Split at commas by default to prevent cross-lingual early EOS at mid-sentence commas
+    if split_clauses and len(merged_pieces) > 1:
+        chunks: List[str] = []
+        for piece in merged_pieces:
+            if len(piece) > max_chars:
+                for start in range(0, len(piece), max_chars):
+                    chunks.append(piece[start : start + max_chars])
+            else:
+                chunks.append(piece)
+        return chunks
+
+    if len(clause) <= max_chars:
+        return [clause]
+
+    chunks = []
+    buf = ""
+    for piece in merged_pieces:
         if len(piece) > max_chars:
             if buf:
                 chunks.append(buf)
@@ -128,8 +181,12 @@ def _split_long_clause(clause: str, max_chars: int) -> List[str]:
     return chunks
 
 
-def split_sentences(text: str, max_chars: int = 48) -> List[str]:
-    """Split narration text into TTS-friendly sentences without losing punctuation."""
+def split_sentences(
+    text: str,
+    max_chars: int = 48,
+    split_clauses: bool = True,
+) -> List[str]:
+    """Split narration text into TTS-friendly clauses/sentences without losing punctuation."""
     if not text.strip():
         return []
 
@@ -145,7 +202,7 @@ def split_sentences(text: str, max_chars: int = 48) -> List[str]:
             punct = tokens[i + 1].strip() if (i + 1) < len(tokens) else ""
             unit = (body + punct).strip()
             if unit:
-                for sub in _split_long_clause(unit, max_chars=max_chars):
+                for sub in _split_long_clause(unit, max_chars=max_chars, split_clauses=split_clauses):
                     cleaned_sub = ensure_terminal_punctuation(sub)
                     if cleaned_sub:
                         sentences.append(cleaned_sub)

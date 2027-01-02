@@ -27,6 +27,7 @@ from core.schemas import (
     WorkerHealth,
 )
 from core.text_normalizer import (
+    compute_segment_pauses,
     count_spoken_units,
     load_pronunciation_dict,
     normalize_text,
@@ -135,8 +136,8 @@ def create_web_app(
                 seg_path = tmp_dir / f"seg_{idx:04d}.wav"
                 units = count_spoken_units(sent)
                 min_expected_sec = (
-                    max(0.55, (units * 0.115) / max(body.speed_factor, 0.6))
-                    if (cfg.worker_mode == "remote" and units >= 5)
+                    max(0.50, (units * 0.115) / max(body.speed_factor, 0.6))
+                    if (cfg.worker_mode == "remote" and units >= 4)
                     else 0.0
                 )
                 max_attempts = 3 if min_expected_sec > 0 else 1
@@ -172,6 +173,7 @@ def create_web_app(
                 seg_wavs,
                 merged_wav,
                 pause_ms=body.sentence_pause_ms,
+                pauses_ms=compute_segment_pauses(sentences, body.sentence_pause_ms),
                 ffmpeg_bin=cfg.ffmpeg_bin,
             )
 

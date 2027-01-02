@@ -15,7 +15,12 @@ if str(ROOT) not in sys.path:
 
 from core.audio_post import concat_wavs_with_silence, finalize_audio
 from core.config import load_settings
-from core.text_normalizer import load_pronunciation_dict, normalize_text, split_sentences
+from core.text_normalizer import (
+    compute_segment_pauses,
+    load_pronunciation_dict,
+    normalize_text,
+    split_sentences,
+)
 from web.worker_client import TTSWorkerClient
 
 
@@ -104,7 +109,11 @@ def run_batch_synthesis(
 
             merged = tmp_dir / "merged.wav"
             concat_wavs_with_silence(
-                seg_wavs, merged, pause_ms=pause_ms, ffmpeg_bin=cfg.ffmpeg_bin
+                seg_wavs,
+                merged,
+                pause_ms=pause_ms,
+                pauses_ms=compute_segment_pauses(sentences, pause_ms),
+                ffmpeg_bin=cfg.ffmpeg_bin,
             )
             finalize_audio(
                 merged,
